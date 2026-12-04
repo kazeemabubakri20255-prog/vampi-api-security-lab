@@ -19,7 +19,7 @@
 5. [Finding 3 — BOLA: reading another user's object](#5-finding-3--bola-reading-another-users-object)
 6. [Finding 4 — Excessive data exposure via the debug endpoint](#6-finding-4--excessive-data-exposure-via-the-debug-endpoint)
 7. [Finding 5 — Username enumeration](#7-finding-5--username-enumeration)
-8. [Automated check with bola-probe](#8-automated-check-with-bola-probe)
+8. [Automating the BOLA check with bola-probe](#8-automating-the-bola-check-with-bola-probe)
 9. [Remediation summary](#9-remediation-summary)
 
 ---
@@ -35,9 +35,9 @@ curl http://localhost:5000/createdb      # loads the seeded users and books
 ```
 
 The seeded accounts (`name1:pass1`, `name2:pass2`, `admin:pass1`) and their books were taken from the
-application's own `/createdb` data. Testing was done with `curl`, comparing responses across identities.
-Each finding was then re-checked against the secure build (`-e vulnerable=0`) to confirm it was the
-application logic at fault, not the request.
+application's own `/createdb` data. All testing was manual, with `curl`, comparing responses across
+identities. Findings were confirmed against the vulnerable build only; VAmPI's secure mode
+(`-e vulnerable=0`) was not tested.
 
 ## 2. Findings summary
 
@@ -129,8 +129,8 @@ The account is created, and the debug listing confirms it has admin rights:
 ```
 
 ### Impact
-Privilege escalation to administrator at sign-up, with no approval step. An admin account can reach
-admin-only functionality such as deleting users.
+Privilege escalation to administrator at sign-up, with no approval step. An admin account would have
+access to the API's admin-only functions (not tested further here).
 
 ### Root cause
 Client-supplied input is mass-assigned onto the model. The client controls a field (`admin`) that only the
@@ -250,10 +250,12 @@ status code and similar timing.
 
 ---
 
-## 8. Automated check with bola-probe
+## 8. Automating the BOLA check with bola-probe
 
-To cross-check the manual BOLA finding, I ran [bola-probe](https://github.com/kazeemabubakri20255-prog/bola-probe),
-a tool I wrote that replays each object request as every identity and compares the responses.
+Finding 3 was found by hand. The same test can be automated with
+[bola-probe](https://github.com/kazeemabubakri20255-prog/bola-probe), a tool I wrote that replays each
+object request as every identity and compares the responses. This config describes the VAmPI setup used
+here; it was **not** run as part of this assessment, so no output is shown.
 
 `config.yaml` (tokens read from the environment):
 
@@ -275,10 +277,9 @@ endpoints:
 bola-probe config.yaml
 ```
 
-Against the vulnerable build, the tool flags each cross-user read as **vulnerable** (name1 reads name2's
-book and vice versa) while the anonymous requests are **enforced**. Run again against the secure build
-(`-e vulnerable=0`), every row reports **enforced** — confirming the fix closes exactly what the manual
-test found.
+Based on the manual results, the cross-user reads would be expected to come back **vulnerable** and the
+anonymous requests **enforced**. Running it against both the vulnerable and the secure build
+(`-e vulnerable=0`) is a planned follow-up.
 
 > Replace the example titles with those from `GET /books/v1`; VAmPI reshuffles them each time `/createdb` runs.
 

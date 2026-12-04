@@ -24,9 +24,9 @@ each with a reproduction, impact, root cause and remediation.
 The common thread is authorization: VAmPI repeatedly checks that a caller is *authenticated* but not that
 they are *allowed* to act on a given object or function. That one gap explains four of the five findings.
 
-The BOLA finding was also cross-checked with [bola-probe](https://github.com/kazeemabubakri20255-prog/bola-probe),
-a tool I built that replays each object request across identities. It flags the cross-user reads on the
-vulnerable build and reports everything enforced once VAmPI is run in secure mode (`-e vulnerable=0`).
+All findings were confirmed manually with `curl`. The report also includes a ready-made config for
+[bola-probe](https://github.com/kazeemabubakri20255-prog/bola-probe), my API authorization tester, to
+automate the BOLA check; running it against VAmPI is a planned follow-up.
 
 ## Reproducing
 
